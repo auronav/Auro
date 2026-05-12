@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTP Cut-Off Reconciliation — SAP S/4HANA Public Cloud</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=72:wght@400;600;700&display=swap');
+
+    :root {
+      --sapShellColor:          #0064d9;
+      --sapBrandColor:          #0064d9;
+      --sapHighlightColor:      #0070f2;
+      --sapPositiveColor:       #188918;
+      --sapNegativeColor:       #aa0808;
+      --sapCriticalColor:       #e76500;
+      --sapInformativeColor:    #0064d9;
+      --sapNeutralColor:        #5b738b;
+      --sapBaseColor:           #fff;
+      --sapBackgroundColor:     #f5f6f7;
+      --sapGroupHeaderBG:       #f0f4fb;
+      --sapList_BorderColor:    #e0e4e9;
+      --sapList_HeaderBG:       #f5f6f7;
+      --sapToolbar_Background:  #fff;
+      --sapPageHeader_BG:       #fff;
+      --sapContent_LabelColor:  #556b82;
+      --sapFontFamily:          "72", "72full", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      --sapFontSize:            14px;
+      --sapFontSmallSize:       12px;
+      --sapFontHeaderSize:      16px;
+      --sapBorderRadius:        0.5rem;
+      --sapBorderCornerRadius:  0.25rem;
+      --sapShadowLevel1:        0 0 0 1px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.06);
+      --sapShadowLevel2:        0 0 0 1px rgba(0,0,0,.10), 0 4px 16px rgba(0,0,0,.10);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: var(--sapFontFamily); font-size: var(--sapFontSize); background: var(--sapBackgroundColor); color: #1d2d3e; }
+
+    /* ═══ SHELL BAR ═══ */
+    .sapShellBar {
+      height: 44px; background: var(--sapShellColor);
+      display: flex; align-items: center; padding: 0 16px; gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.3); position: relative; z-index: 100;
+      flex-shrink: 0;
+    }
+    .sapShellBar-logo {
+      width: 28px; height: 28px; flex-shrink: 0;
+    }
+    .sapShellBar-logo svg { width: 100%; height: 100%; }
+    .sapShellBar-productName {
+      color: #fff; font-size: 15px; font-weight: 600; letter-spacing: .01em;
+      white-space: nowrap;
+    }
+    .sapShellBar-separator { width: 1px; height: 20px; background: rgba(255,255,255,.25); flex-shrink: 0; }
+    .sapShellBar-appName { color: rgba(255,255,255,.8); font-size: 14px; white-space: nowrap; }
+    .sapShellBar-spacer { flex: 1; }
+    .sapShellBar-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent;
+      color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; transition: background .15s;
+    }
+    .sapShellBar-btn:hover { background: rgba(255,255,255,.15); }
+    .sapShellBar-connBadge {
+      padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: background .2s;
+    }
+    .sapShellBar-connBadge.checking  { background: rgba(255,255,255,.15); color: rgba(255,255,255,.8); }
+    .sapShellBar-connBadge.connected { background: rgba(24,137,24,.5);   color: #d4f5d4; }
+    .sapShellBar-connBadge.partial   { background: rgba(231,101,0,.5);   color: #fff3e0; }
+    .sapShellBar-connBadge.error     { background: rgba(170,8,8,.5);     color: #ffe0e0; }
+    .sapShellBar-avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: #5b738b;
+      color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ═══ LAYOUT ═══ */
+    .sapApp { display: flex; height: calc(100vh - 44px); overflow: hidden; }
+
+    /* ═══ SIDE NAV ═══ */
+    .sapSideNav {
+      width: 240px; background: #fff; border-right: 1px solid var(--sapList_BorderColor);
+      display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden;
+    }
+    .sapSideNav-header {
+      padding: 16px; border-bottom: 1px solid var(--sapList_BorderColor);
+      font-size: 11px; font-weight: 700; color: var(--sapContent_LabelColor);
+      letter-spacing: .08em; text-transform: uppercase;
+    }
+    .sapSideNav-items { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .sapSideNavItem {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; cursor: pointer; font-size: 14px;
+      color: #1d2d3e; border-left: 3px solid transparent;
+      transition: background .12s, border-color .12s;
+      text-decoration: none; user-select: none;
+    }
+    .sapSideNavItem:hover { background: #f0f4fb; }
+    .sapSideNavItem.active {
+      background: #e8f1fb; border-left-color: var(--sapBrandColor);
+      color: var(--sapBrandColor); font-weight: 600;
+    }
+    .sapSideNavItem-icon {
+      width: 20px; text-align: center; font-size: 16px; flex-shrink: 0;
+    }
+    .sapSideNav-group {
+      padding: 12px 16px 4px; font-size: 11px; font-weight: 700;
+      color: var(--sapContent_LabelColor); letter-spacing: .08em; text-transform: uppercase;
+    }
+
+    /* ═══ CONTENT AREA ═══ */
+    .sapContent { flex: 1; overflow-y: auto; background: var(--sapBackgroundColor); }
+
+    /* ═══ PAGE HEADER ═══ */
+    .sapPageHeader {
+      background: var(--sapPageHeader_BG); border-bottom: 1px solid var(--sapList_BorderColor);
+      padding: 16px 24px 12px; box-shadow: var(--sapShadowLevel1);
+    }
+    .sapPageHeader-breadcrumb { font-size: 11px; color: var(--sapContent_LabelColor); margin-bottom: 4px; }
+    .sapPageHeader-breadcrumb a { color: var(--sapBrandColor); text-decoration: none; }
+    .sapPageHeader-breadcrumb a:hover { text-decoration: underline; }
+    .sapPageHeader-title { font-size: 20px; font-weight: 700; color: #1d2d3e; }
+    .sapPageHeader-subtitle { font-size: 13px; color: var(--sapContent_LabelColor); margin-top: 2px; }
+    .sapPageHeader-toolbar { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* ═══ FILTER BAR ═══ */
+    .sapFilterBar {
+      background: var(--sapToolbar_Background); border-bottom: 1px solid var(--sapList_BorderColor);
+      padding: 12px 24px; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    }
+    .sapFilterField { display: flex; flex-direction: column; gap: 3px; }
+    .sapFilterField label { font-size: 11px; font-weight: 600; color: var(--sapContent_LabelColor); }
+    .sapFilterField input, .sapFilterField select {
+      height: 32px; padding: 0 8px; border: 1px solid #c2cad3;
+      border-radius: var(--sapBorderCornerRadius); font-size: 13px;
+      font-family: var(--sapFontFamily); color: #1d2d3e;
+      background: #fff; outline: none; min-width: 120px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .sapFilterField input:focus, .sapFilterField select:focus {
+      border-color: var(--sapBrandColor);
+      box-shadow: 0 0 0 2px rgba(0,100,217,.15);
+    }
+
+    /* ═══ BUTTONS ═══ */
+    .sapBtn {
+      height: 32px; padding: 0 16px; border-radius: var(--sapBorderCornerRadius);
+      font-size: 13px; font-weight: 600; font-family: var(--sapFontFamily);
+      cursor: pointer; border: 1px solid; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background .12s, border-color .12s;
+    }
+    .sapBtn-Emphasized {
+      background: var(--sapBrandColor); color: #fff; border-color: var(--sapBrandColor);
+    }
+    .sapBtn-Emphasized:hover { background: #0057c2; border-color: #0057c2; }
+    .sapBtn-Default {
+      background: #fff; color: var(--sapBrandColor); border-color: var(--sapBrandColor);
+    }
+    .sapBtn-Default:hover { background: #e8f1fb; }
+    .sapBtn-Ghost {
+      background: transparent; color: #1d2d3e; border-color: #c2cad3;
+    }
+    .sapBtn-Ghost:hover { background: #f5f6f7; }
+    .sapBtn-Positive { background: var(--sapPositiveColor); color: #fff; border-color: var(--sapPositiveColor); }
+    .sapBtn-Negative { background: var(--sapNegativeColor); color: #fff; border-color: var(--sapNegativeColor); }
+    .sapBtn-sm { height: 26px; padding: 0 10px; font-size: 12px; }
+
+    /* ═══ SECTION / BODY ═══ */
+    .sapSection { display: none; flex-direction: column; height: 100%; }
+    .sapSection.active { display: flex; }
+    .sapSectionBody { padding: 20px 24px; flex: 1; overflow-y: auto; }
+
+    /* ═══ CARDS ═══ */
+    .sapCard {
+      background: #fff; border-radius: var(--sapBorderRadius);
+      box-shadow: var(--sapShadowLevel1); margin-bottom: 16px; overflow: hidden;
+    }
+    .sapCard-header {
+      padding: 14px 20px 10px; border-bottom: 1px solid var(--sapList_BorderColor);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .sapCard-title { font-size: 15px; font-weight: 600; color: #1d2d3e; }
+    .sapCard-subtitle { font-size: 12px; color: var(--sapContent_LabelColor); margin-top: 1px; }
+    .sapCard-body { padding: 16px 20px; }
+    .sapCard-toolbar {
+      background: var(--sapList_HeaderBG); border-bottom: 1px solid var(--sapList_BorderColor);
+      padding: 8px 16px; display: flex; align-items: center; gap: 8px;
+    }
+    .sapCard-toolbar-title { font-size: 13px; font-weight: 600; color: #1d2d3e; flex: 1; }
+
+    /* ═══ KPI TILES ═══ */
+    .sapKpiGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .sapKpiTile {
+      background: #fff; border-radius: var(--sapBorderRadius); padding: 18px 20px;
+      box-shadow: var(--sapShadowLevel1); border-top: 3px solid transparent;
+      cursor: default; transition: box-shadow .15s;
+    }
+    .sapKpiTile:hover { box-shadow: var(--sapShadowLevel2); }
+    .sapKpiTile-info    { border-top-color: var(--sapBrandColor); }
+    .sapKpiTile-success { border-top-color: var(--sapPositiveColor); }
+    .sapKpiTile-error   { border-top-color: var(--sapNegativeColor); }
+    .sapKpiTile-warning { border-top-color: var(--sapCriticalColor); }
+    .sapKpiTile-neutral { border-top-color: var(--sapNeutralColor); }
+    .sapKpiTile-value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .sapKpiTile-label { font-size: 12px; color: var(--sapContent_LabelColor); margin-top: 4px; }
+    .sapKpiTile-trend  { font-size: 11px; margin-top: 6px; }
+    .clr-info    { color: var(--sapBrandColor); }
+    .clr-success { color: var(--sapPositiveColor); }
+    .clr-error   { color: var(--sapNegativeColor); }
+    .clr-warning { color: var(--sapCriticalColor); }
+    .clr-neutral { color: var(--sapNeutralColor); }
+
+    /* ═══ TABLE ═══ */
+    .sapTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sapTable thead th {
+      background: var(--sapList_HeaderBG); padding: 8px 12px;
+      text-align: left; font-size: 12px; font-weight: 600;
+      color: var(--sapContent_LabelColor); border-bottom: 1px solid var(--sapList_BorderColor);
+      white-space: nowrap; position: sticky; top: 0; z-index: 2;
+    }
+    .sapTable tbody td {
+      padding: 8px 12px; border-bottom: 1px solid #f0f3f6; vertical-align: middle;
+    }
+    .sapTable tbody tr:hover td { background: #f0f4fb; }
+    .sapTable tbody tr:last-child td { border-bottom: none; }
+    .sapTable-wrap { overflow-x: auto; }
+    .sapTable-empty { text-align: center; color: var(--sapContent_LabelColor); padding: 32px; font-size: 13px; }
+
+    /* ═══ STATUS INDICATORS ═══ */
+    .sapStatus {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600; padding: 2px 8px;
+      border-radius: 10px; white-space: nowrap;
+    }
+    .sapStatus::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .sapStatus-Positive  { color: var(--sapPositiveColor);  background: #eaf5ea; }
+    .sapStatus-Positive::before  { background: var(--sapPositiveColor); }
+    .sapStatus-Negative  { color: var(--sapNegativeColor);  background: #faeaea; }
+    .sapStatus-Negative::before  { background: var(--sapNegativeColor); }
+    .sapStatus-Critical  { color: var(--sapCriticalColor);  background: #fdf0e6; }
+    .sapStatus-Critical::before  { background: var(--sapCriticalColor); }
+    .sapStatus-None      { color: var(--sapNeutralColor);   background: #f0f3f6; }
+    .sapStatus-None::before      { background: var(--sapNeutralColor); }
+    .sapStatus-Information { color: var(--sapBrandColor);   background: #e8f1fb; }
+    .sapStatus-Information::before { background: var(--sapBrandColor); }
+
+    /* ═══ MESSAGE STRIP ═══ */
+    .sapMsgStrip {
+      padding: 10px 16px; border-radius: var(--sapBorderCornerRadius);
+      font-size: 13px; display: flex; align-items: flex-start; gap: 10px;
+      margin-bottom: 12px; border-left: 4px solid;
+    }
+    .sapMsgStrip-Error       { background: #faeaea; border-color: var(--sapNegativeColor); color: #6b0000; }
+    .sapMsgStrip-Success     { background: #eaf5ea; border-color: var(--sapPositiveColor); color: #0a4d0a; }
+    .sapMsgStrip-Information { background: #e8f1fb; border-color: var(--sapBrandColor);    color: #003580; }
+    .sapMsgStrip-Warning     { background: #fdf0e6; border-color: var(--sapCriticalColor); color: #6b3000; }
+
+    /* ═══ FORM ═══ */
+    .sapFormGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .sapFormField { display: flex; flex-direction: column; gap: 4px; }
+    .sapFormField label { font-size: 12px; font-weight: 600; color: var(--sapContent_LabelColor); }
+    .sapFormField label .req { color: var(--sapNegativeColor); }
+    .sapFormField input, .sapFormField select, .sapFormField textarea {
+      height: 36px; padding: 0 10px; border: 1px solid #c2cad3;
+      border-radius: var(--sapBorderCornerRadius); font-size: 14px;
+      font-family: var(--sapFontFamily); color: #1d2d3e; background: #fff; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .sapFormField input:focus, .sapFormField select:focus { border-color: var(--sapBrandColor); box-shadow: 0 0 0 2px rgba(0,100,217,.15); }
+    .sapFormField input[type="date"] { cursor: pointer; }
+    .sapFormActions { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+
+    /* ═══ SPINNER ═══ */
+    @keyframes sapSpin { to { transform: rotate(360deg); } }
+    .sapSpinner {
+      display: inline-block; width: 20px; height: 20px;
+      border: 2px solid #e0e4e9; border-top-color: var(--sapBrandColor);
+      border-radius: 50%; animation: sapSpin .7s linear infinite;
+    }
+    .sapBusyIndicator { display: flex; align-items: center; gap: 12px; padding: 24px; color: var(--sapContent_LabelColor); font-size: 13px; }
+
+    /* ═══ OBJECT STATUS NUMBERS ═══ */
+    .sapObjectAttr { display: flex; flex-direction: column; }
+    .sapObjectAttr-label { font-size: 11px; color: var(--sapContent_LabelColor); margin-bottom: 2px; }
+    .sapObjectAttr-value { font-size: 14px; font-weight: 600; }
+
+    /* ═══ TILES SUMMARY ═══ */
+    .sapRunSummary {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      background: var(--sapGroupHeaderBG); border-radius: var(--sapBorderRadius);
+      padding: 16px; margin-bottom: 16px;
+    }
+
+    /* ═══ PROGRESS INDICATOR ═══ */
+    .sapProgress { height: 6px; background: #e0e4e9; border-radius: 3px; overflow: hidden; }
+    .sapProgress-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+
+    /* ═══ RESPONSIVE ═══ */
+    @media (max-width: 768px) {
+      .sapSideNav { display: none; }
+      .sapKpiGrid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ═══ SYSTEM INFO ROW ═══ */
+    .sapSystemInfo {
+      padding: 6px 24px; background: var(--sapGroupHeaderBG);
+      border-bottom: 1px solid var(--sapList_BorderColor);
+      display: flex; align-items: center; gap: 20px; font-size: 11px; color: var(--sapContent_LabelColor);
+    }
+    .sapSystemInfo span strong { color: #1d2d3e; }
+
+    /* ═══ OBJECT STATUS IN TABLE ═══ */
+    .numRight { text-align: right; font-variant-numeric: tabular-nums; }
+    .bold { font-weight: 600; }
+    .clr-var { color: var(--sapNegativeColor); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ SHELL BAR ═══ -->
+<div class="sapShellBar">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/5/59/SAP_2011_logo.svg" alt="SAP" style="height:28px;flex-shrink:0" />
+  <span class="sapShellBar-productName" style="margin-left:12px">Reconciliation</span>
+  <div class="sapShellBar-separator"></div>
+  <span class="sapShellBar-appName">Cut-Off &amp; GL Validation</span>
+  <div class="sapShellBar-spacer"></div>
+  <span id="connBadge" class="sapShellBar-connBadge checking" onclick="testSAPConnection()" title="Click to test SAP connection">Checking SAP...</span>
+  <button class="sapShellBar-btn" title="Help">?</button>
+  <div class="sapShellBar-avatar" title="DO_NOT_EDIT">MM</div>
+</div>
+
+<!-- ═══ SYSTEM INFO BAR ═══ -->
+<div class="sapSystemInfo" id="systemInfoBar" style="display:none">
+  <span>System: <strong id="infoSystem">—</strong></span>
+  <span>Client: <strong id="infoClient">—</strong></span>
+  <span>APIs Ready: <strong id="infoApis">—</strong></span>
+  <span>Scenario: <strong>SAP_COM_0303</strong></span>
+</div>
+
+<!-- ═══ MESSAGE AREA ═══ -->
+<div id="msgArea" style="padding:0 24px;max-width:100%"></div>
+
+<div class="sapApp">
+
+  <!-- ═══ SIDE NAV ═══ -->
+  <nav class="sapSideNav">
+    <div class="sapSideNav-header">Navigation</div>
+    <div class="sapSideNav-items">
+      <div class="sapSideNav-group">Overview</div>
+      <a class="sapSideNavItem active" onclick="showSection('dashboard')">
+        <span class="sapSideNavItem-icon">&#9783;</span> Dashboard
+      </a>
+      <div class="sapSideNav-group">Reconciliation</div>
+      <a class="sapSideNavItem" onclick="showSection('newRun')">
+        <span class="sapSideNavItem-icon">&#9654;</span> New Run
+      </a>
+      <a class="sapSideNavItem" onclick="showSection('runs')">
+        <span class="sapSideNavItem-icon">&#9776;</span> Run History
+      </a>
+      <div class="sapSideNav-group">Financials</div>
+      <a class="sapSideNavItem" onclick="showSection('glResults')">
+        <span class="sapSideNavItem-icon">&#9998;</span> GL Balances
+      </a>
+      <a class="sapSideNavItem" onclick="showSection('cutoff')">
+        <span class="sapSideNavItem-icon">&#9201;</span> Cut-Off Checks
+      </a>
+      <a class="sapSideNavItem" onclick="showSection('trialBalance')">
+        <span class="sapSideNavItem-icon">&#9878;</span> Trial Balance
+      </a>
+      <div class="sapSideNav-group">Administration</div>
+      <a class="sapSideNavItem" onclick="showSection('snapshot')">
+        <span class="sapSideNavItem-icon">&#8679;</span> Upload Snapshot
+      </a>
+      <a class="sapSideNavItem" onclick="showSection('config')">
+        <span class="sapSideNavItem-icon">&#9881;</span> Configuration
+      </a>
+    </div>
+  </nav>
+
+  <!-- ═══ CONTENT ═══ -->
+  <div class="sapContent">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="sec-dashboard" class="sapSection active">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; Dashboard</div>
+        <div class="sapPageHeader-title">Reconciliation Dashboard</div>
+        <div class="sapPageHeader-subtitle">SAP S/4HANA Public Cloud — GL Balance &amp; Cut-Off Validation</div>
+        <div class="sapPageHeader-toolbar">
+          <button class="sapBtn sapBtn-Default" onclick="loadDashboard()">&#8635; Refresh</button>
+          <button class="sapBtn sapBtn-Ghost" onclick="showSection('newRun')">&#9654; New Run</button>
+        </div>
+      </div>
+      <div class="sapSectionBody">
+        <div class="sapKpiGrid">
+          <div class="sapKpiTile sapKpiTile-info">
+            <div class="sapKpiTile-value clr-info" id="kpiRuns">—</div>
+            <div class="sapKpiTile-label">Total Runs</div>
+          </div>
+          <div class="sapKpiTile sapKpiTile-success">
+            <div class="sapKpiTile-value clr-success" id="kpiScore">—</div>
+            <div class="sapKpiTile-label">Last Run Score</div>
+            <div class="sapKpiTile-trend" id="kpiScoreTrend"></div>
+          </div>
+          <div class="sapKpiTile sapKpiTile-error">
+            <div class="sapKpiTile-value clr-error" id="kpiOpen">—</div>
+            <div class="sapKpiTile-label">Open Issues</div>
+          </div>
+          <div class="sapKpiTile sapKpiTile-warning">
+            <div class="sapKpiTile-value clr-warning" id="kpiCritical">—</div>
+            <div class="sapKpiTile-label">Critical Issues</div>
+          </div>
+          <div class="sapKpiTile sapKpiTile-neutral">
+            <div class="sapKpiTile-value clr-neutral" id="kpiGL">—</div>
+            <div class="sapKpiTile-label">GL Accounts Validated</div>
+          </div>
+          <div class="sapKpiTile sapKpiTile-neutral">
+            <div class="sapKpiTile-value clr-neutral" id="kpiCO">—</div>
+            <div class="sapKpiTile-label">Cut-Off Items Checked</div>
+          </div>
+        </div>
+        <div class="sapCard">
+          <div class="sapCard-toolbar">
+            <div class="sapCard-toolbar-title">Recent Reconciliation Runs</div>
+            <button class="sapBtn sapBtn-Ghost sapBtn-sm" onclick="showSection('runs')">View All</button>
+          </div>
+          <div class="sapTable-wrap">
+            <table class="sapTable">
+              <thead>
+                <tr>
+                  <th>Run Number</th><th>Company Code</th><th>Fiscal Year</th>
+                  <th>Cut-Off Date</th><th>Status</th><th>Result</th>
+                  <th class="numRight">Score</th><th class="numRight">Issues</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recentRunsTable">
+                <tr><td colspan="9" class="sapTable-empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NEW RUN ── -->
+    <div id="sec-newRun" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; New Run</div>
+        <div class="sapPageHeader-title">Trigger Reconciliation Run</div>
+        <div class="sapPageHeader-subtitle">Validate GL balances and cut-off data against SAP S/4HANA Public Cloud</div>
+      </div>
+      <div class="sapSectionBody">
+        <div id="runProgress" style="display:none" class="sapMsgStrip sapMsgStrip-Information">
+          <div class="sapSpinner"></div>
+          <span>Reconciliation run in progress — fetching data from SAP S/4HANA...</span>
+        </div>
+        <div class="sapCard">
+          <div class="sapCard-header">
+            <div>
+              <div class="sapCard-title">Run Parameters</div>
+              <div class="sapCard-subtitle">Fields marked <span style="color:var(--sapNegativeColor)">*</span> are mandatory</div>
+            </div>
+          </div>
+          <div class="sapCard-body">
+            <div class="sapFormGrid">
+              <div class="sapFormField">
+                <label>Company Code <span class="req">*</span></label>
+                <input id="fCoCd" type="text" maxlength="4" placeholder="e.g. 1000" />
+              </div>
+              <div class="sapFormField">
+                <label>Fiscal Year <span class="req">*</span></label>
+                <input id="fYear" type="text" maxlength="4" placeholder="e.g. 2026" />
+              </div>
+              <div class="sapFormField">
+                <label>Fiscal Period <span class="req">*</span></label>
+                <input id="fPeriod" type="text" maxlength="3" placeholder="e.g. 001" />
+              </div>
+              <div class="sapFormField">
+                <label>Cut-Off Date <span class="req">*</span></label>
+                <input id="fCutOff" type="date" />
+              </div>
+              <div class="sapFormField">
+                <label>Run Type</label>
+                <select id="fRunType">
+                  <option value="FULL">Full (GL Balances + Cut-Off)</option>
+                  <option value="GL_ONLY">GL Balances Only</option>
+                  <option value="CUTOFF_ONLY">Cut-Off Checks Only</option>
+                </select>
+              </div>
+              <div class="sapFormField">
+                <label>Description</label>
+                <input id="fDesc" type="text" placeholder="Optional run description" />
+              </div>
+            </div>
+            <div class="sapFormActions">
+              <button class="sapBtn sapBtn-Emphasized" onclick="triggerRun()">&#9654; Start Reconciliation</button>
+              <button class="sapBtn sapBtn-Default" onclick="quickGLValidate()">Quick GL Validate</button>
+              <button class="sapBtn sapBtn-Default" onclick="quickCutOffValidate()">Quick Cut-Off Check</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RUN HISTORY ── -->
+    <div id="sec-runs" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; Run History</div>
+        <div class="sapPageHeader-title">Reconciliation Runs</div>
+        <div class="sapPageHeader-subtitle">All reconciliation runs against SAP S/4HANA Public Cloud</div>
+        <div class="sapPageHeader-toolbar">
+          <button class="sapBtn sapBtn-Default" onclick="loadRuns()">&#8635; Refresh</button>
+          <button class="sapBtn sapBtn-Emphasized" onclick="showSection('newRun')">&#9654; New Run</button>
+        </div>
+      </div>
+      <div class="sapSectionBody">
+        <div class="sapCard">
+          <div class="sapCard-toolbar">
+            <div class="sapCard-toolbar-title">All Runs</div>
+            <span id="runsCount" style="font-size:12px;color:var(--sapContent_LabelColor)"></span>
+          </div>
+          <div class="sapTable-wrap">
+            <table class="sapTable">
+              <thead>
+                <tr>
+                  <th>Run Number</th><th>Company</th><th>Fiscal Year</th><th>Period</th>
+                  <th>Cut-Off</th><th>Type</th><th>Status</th><th>Result</th>
+                  <th class="numRight">Passed</th><th class="numRight">Failed</th>
+                  <th>Created At</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="runsTable">
+                <tr><td colspan="12" class="sapTable-empty">Click Refresh to load runs</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GL BALANCES ── -->
+    <div id="sec-glResults" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; GL Balances</div>
+        <div class="sapPageHeader-title">G/L Account Balance Results</div>
+        <div class="sapPageHeader-subtitle">Balance equation validation — Opening + Debits &minus; Credits = Closing</div>
+      </div>
+      <div class="sapFilterBar">
+        <div class="sapFilterField">
+          <label>Run</label>
+          <select id="glRunSelect" style="min-width:200px"></select>
+        </div>
+        <button class="sapBtn sapBtn-Emphasized" onclick="loadGLResults()">Go</button>
+        <button class="sapBtn sapBtn-Ghost" onclick="exportCSV('gl')">Export CSV</button>
+      </div>
+      <div class="sapSectionBody">
+        <div class="sapCard">
+          <div class="sapCard-toolbar">
+            <div class="sapCard-toolbar-title">G/L Account Balances</div>
+            <span id="glCount" style="font-size:12px;color:var(--sapContent_LabelColor)"></span>
+          </div>
+          <div class="sapTable-wrap">
+            <table class="sapTable">
+              <thead>
+                <tr>
+                  <th>G/L Account</th><th>Account Name</th><th>Type</th>
+                  <th class="numRight">Opening Balance</th><th class="numRight">Period Debits</th>
+                  <th class="numRight">Period Credits</th><th class="numRight">Closing Balance</th>
+                  <th class="numRight">Expected</th><th class="numRight">Variance</th>
+                  <th>Balance Check</th><th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="glTable">
+                <tr><td colspan="11" class="sapTable-empty">Select a run and click Go</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CUT-OFF CHECKS ── -->
+    <div id="sec-cutoff" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; Cut-Off Checks</div>
+        <div class="sapPageHeader-title">Cut-Off Validation</div>
+        <div class="sapPageHeader-subtitle">Parked documents, open GR/IR, and unposted journals as of cut-off date</div>
+      </div>
+      <div class="sapFilterBar">
+        <div class="sapFilterField">
+          <label>Run</label>
+          <select id="coRunSelect" style="min-width:200px"></select>
+        </div>
+        <button class="sapBtn sapBtn-Emphasized" onclick="loadCutOffResults()">Go</button>
+        <button class="sapBtn sapBtn-Ghost" onclick="exportCSV('cutoff')">Export CSV</button>
+      </div>
+      <div class="sapSectionBody">
+        <div class="sapCard">
+          <div class="sapCard-toolbar">
+            <div class="sapCard-toolbar-title">Cut-Off Issues</div>
+            <span id="coCount" style="font-size:12px;color:var(--sapContent_LabelColor)"></span>
+          </div>
+          <div class="sapTable-wrap">
+            <table class="sapTable">
+              <thead>
+                <tr>
+                  <th>Check Type</th><th>Object Type</th><th>Document Key</th>
+                  <th>Posting Date</th><th class="numRight">Amount</th><th>Currency</th>
+                  <th>Status</th><th>Severity</th><th>Result</th><th>Recommended Action</th>
+                </tr>
+              </thead>
+              <tbody id="coTable">
+                <tr><td colspan="10" class="sapTable-empty">Select a run and click Go</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TRIAL BALANCE ── -->
+    <div id="sec-trialBalance" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; Trial Balance</div>
+        <div class="sapPageHeader-title">Trial Balance</div>
+        <div class="sapPageHeader-subtitle">Aggregated debit/credit totals per G/L account — live from SAP S/4HANA</div>
+      </div>
+      <div class="sapFilterBar">
+        <div class="sapFilterField">
+          <label>Company Code</label>
+          <input id="tbCoCd" type="text" maxlength="4" placeholder="1000" style="width:100px" />
+        </div>
+        <div class="sapFilterField">
+          <label>Fiscal Year</label>
+          <input id="tbYear" type="text" maxlength="4" placeholder="2026" style="width:90px" />
+        </div>
+        <div class="sapFilterField">
+          <label>Fiscal Period</label>
+          <input id="tbPeriod" type="text" maxlength="3" placeholder="001" style="width:80px" />
+        </div>
+        <button class="sapBtn sapBtn-Emphasized" onclick="loadTrialBalance()">Go</button>
+      </div>
+      <div class="sapSectionBody">
+        <div id="tbSummaryCard" style="display:none" class="sapCard" style="margin-bottom:16px">
+          <div class="sapCard-body">
+            <div id="tbSummaryMsg"></div>
+            <div style="display:grid;grid-template-columns:repeat(4,auto);gap:24px;margin-top:12px">
+              <div class="sapObjectAttr"><span class="sapObjectAttr-label">Total Debits</span><span class="sapObjectAttr-value clr-info" id="tbDebits">—</span></div>
+              <div class="sapObjectAttr"><span class="sapObjectAttr-label">Total Credits</span><span class="sapObjectAttr-value clr-info" id="tbCredits">—</span></div>
+              <div class="sapObjectAttr"><span class="sapObjectAttr-label">Variance</span><span class="sapObjectAttr-value" id="tbVariance">—</span></div>
+              <div class="sapObjectAttr"><span class="sapObjectAttr-label">Balance Status</span><span class="sapObjectAttr-value" id="tbStatus">—</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="sapCard">
+          <div class="sapCard-toolbar">
+            <div class="sapCard-toolbar-title">Account Balances</div>
+            <span id="tbCount" style="font-size:12px;color:var(--sapContent_LabelColor)"></span>
+          </div>
+          <div class="sapTable-wrap">
+            <table class="sapTable">
+              <thead>
+                <tr>
+                  <th>G/L Account</th><th>Account Name</th><th>Account Type</th>
+                  <th class="numRight">Opening Balance</th><th class="numRight">Period Debits</th>
+                  <th class="numRight">Period Credits</th><th class="numRight">Closing Balance</th>
+                </tr>
+              </thead>
+              <tbody id="tbTable">
+                <tr><td colspan="7" class="sapTable-empty">Enter parameters and click Go</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── UPLOAD SNAPSHOT ── -->
+    <div id="sec-snapshot" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; Upload Snapshot</div>
+        <div class="sapPageHeader-title">Upload Source System Snapshot</div>
+        <div class="sapPageHeader-subtitle">Compare legacy/migration system GL balances against SAP S/4HANA actuals</div>
+      </div>
+      <div class="sapSectionBody">
+        <div class="sapMsgStrip sapMsgStrip-Information">
+          Upload a CSV with GL account balances from your source system. Required columns: <strong>GLAccount, Balance, Currency</strong>.
+        </div>
+        <div class="sapCard">
+          <div class="sapCard-header"><div class="sapCard-title">Upload Parameters</div></div>
+          <div class="sapCard-body">
+            <div class="sapFormGrid">
+              <div class="sapFormField">
+                <label>Reconciliation Run</label>
+                <select id="snapRunSelect" style="min-width:220px"></select>
+              </div>
+              <div class="sapFormField">
+                <label>CSV File</label>
+                <input type="file" id="snapFile" accept=".csv" style="height:auto;padding:6px 10px" />
+              </div>
+            </div>
+            <div class="sapFormActions">
+              <button class="sapBtn sapBtn-Emphasized" onclick="uploadSnapshot()">Upload Snapshot</button>
+              <button class="sapBtn sapBtn-Default" onclick="compareSnapshot()">Compare with S/4HANA</button>
+            </div>
+          </div>
+        </div>
+        <div id="snapResult" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- ── CONFIGURATION ── -->
+    <div id="sec-config" class="sapSection">
+      <div class="sapPageHeader">
+        <div class="sapPageHeader-breadcrumb"><a href="#">Home</a> &rsaquo; Configuration</div>
+        <div class="sapPageHeader-title">Reconciliation Configuration</div>
+        <div class="sapPageHeader-subtitle">Variance thresholds and check selection per company code</div>
+      </div>
+      <div class="sapSectionBody">
+        <div class="sapCard">
+          <div class="sapCard-header"><div class="sapCard-title">Threshold Settings</div></div>
+          <div class="sapCard-body">
+            <div class="sapFormGrid">
+              <div class="sapFormField">
+                <label>Company Code <span class="req">*</span></label>
+                <input id="cfgCoCd" type="text" maxlength="4" />
+              </div>
+              <div class="sapFormField">
+                <label>Configuration Name</label>
+                <input id="cfgName" type="text" placeholder="Default" />
+              </div>
+              <div class="sapFormField">
+                <label>Variance Threshold (Amount)</label>
+                <input id="cfgVarAmt" type="number" step="0.01" value="0.01" />
+              </div>
+              <div class="sapFormField">
+                <label>Variance Threshold (%)</label>
+                <input id="cfgVarPct" type="number" step="0.001" value="0.001" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sapCard">
+          <div class="sapCard-header"><div class="sapCard-title">Check Selection</div></div>
+          <div class="sapCard-body">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgGL" checked /> Validate GL Balances
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgTB" checked /> Check Trial Balance
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgAR" checked /> Cut-Off AR Validation
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgAP" checked /> Cut-Off AP Validation
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgAsset" checked /> Cut-Off Asset Validation
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgInv" checked /> Cut-Off Inventory Validation
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgUnposted" checked /> Check Unposted Documents
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                <input type="checkbox" id="cfgParked" checked /> Check Parked Documents
+              </label>
+            </div>
+            <div class="sapFormActions">
+              <button class="sapBtn sapBtn-Emphasized" onclick="saveConfig()">Save Configuration</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end sapContent -->
+</div><!-- end sapApp -->
+
+<script>
+const BASE = '/api/reconciliation';
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('.sapSection').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sapSideNavItem').forEach(n => n.classList.remove('active'));
+  document.getElementById(`sec-${name}`)?.classList.add('active');
+  document.querySelectorAll('.sapSideNavItem').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(`'${name}'`)) n.classList.add('active');
+  });
+  if (name === 'dashboard')  loadDashboard();
+  if (name === 'runs')       loadRuns();
+  if (name === 'glResults')  populateRunSelects();
+  if (name === 'cutoff')     populateRunSelects();
+  if (name === 'snapshot')   populateRunSelects();
+}
+
+// ── Messages ─────────────────────────────────────────────────────────────────
+function showMsg(msg, type = 'Information') {
+  const typeMap = { success: 'Success', error: 'Error', warning: 'Warning', info: 'Information' };
+  const t = typeMap[type] || type;
+  const area = document.getElementById('msgArea');
+  area.innerHTML = `<div class="sapMsgStrip sapMsgStrip-${t}" style="margin:8px 24px 0">${msg}</div>`;
+  setTimeout(() => area.innerHTML = '', 6000);
+}
+
+// ── API Helpers ───────────────────────────────────────────────────────────────
+async function apiPost(action, data) {
+  const res = await fetch(`${BASE}/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
+    throw new Error(err?.error?.message ?? res.statusText);
+  }
+  return res.json();
+}
+async function apiGet(path) {
+  const res = await fetch(`${BASE}/${path}`);
+  if (!res.ok) throw new Error(res.statusText);
+  return res.json();
+}
+
+// ── SAP Connection Test ───────────────────────────────────────────────────────
+async function testSAPConnection() {
+  const el = document.getElementById('connBadge');
+  el.textContent = 'Checking SAP...';
+  el.className = 'sapShellBar-connBadge checking';
+  try {
+    const data = await (await fetch('/api/sap/test')).json();
+    const bar  = document.getElementById('systemInfoBar');
+    if (data.connected) {
+      const unavail = data.unavailableAPIs?.length ?? 0;
+      el.textContent = unavail > 0 ? 'SAP: Partial' : 'SAP: Connected';
+      el.className = `sapShellBar-connBadge ${unavail > 0 ? 'partial' : 'connected'}`;
+      document.getElementById('infoSystem').textContent = (data.system || '').replace('https://','');
+      document.getElementById('infoClient').textContent = data.client || '—';
+      document.getElementById('infoApis').textContent   = (data.availableAPIs?.length ?? 0) + ' service(s)';
+      bar.style.display = 'flex';
+      el.title = (data.availableAPIs || []).map(a => '✓ ' + a).join('\n');
+    } else {
+      el.textContent = 'SAP: Not Connected';
+      el.className = 'sapShellBar-connBadge error';
+      el.title = data.message;
+      bar.style.display = 'none';
+    }
+  } catch {
+    const el2 = document.getElementById('connBadge');
+    el2.textContent = 'Server Offline';
+    el2.className = 'sapShellBar-connBadge error';
+    el2.title = 'Backend server is not running. Run: python server.py';
+  }
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const data = await apiPost('getDashboard', {});
+    document.getElementById('kpiRuns').textContent     = data.totalRuns ?? 0;
+    const score = data.lastRunScore ?? 0;
+    document.getElementById('kpiScore').textContent    = score.toFixed(1) + '/100';
+    document.getElementById('kpiOpen').textContent     = data.openIssues ?? 0;
+    document.getElementById('kpiCritical').textContent = data.criticalIssues ?? 0;
+    document.getElementById('kpiGL').textContent       = data.glAccountsValidated ?? 0;
+    document.getElementById('kpiCO').textContent       = data.cutOffItemsChecked ?? 0;
+
+    const scoreEl = document.getElementById('kpiScore');
+    scoreEl.className = `sapKpiTile-value ${score >= 90 ? 'clr-success' : score >= 70 ? 'clr-warning' : 'clr-error'}`;
+
+    const tb = document.getElementById('recentRunsTable');
+    if (data.recentRuns?.length) {
+      tb.innerHTML = data.recentRuns.map(r => `
+        <tr>
+          <td class="bold">${r.runNumber}</td>
+          <td>${r.companyCode ?? '—'}</td>
+          <td>${r.fiscalYear ?? '—'}</td>
+          <td>${r.runDate ? new Date(r.runDate).toLocaleDateString() : '—'}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td>${resultBadge(r.result)}</td>
+          <td class="numRight">${(r.score ?? 0).toFixed(1)}</td>
+          <td class="numRight ${(r.issues ?? 0) > 0 ? 'clr-error' : ''}">${r.issues ?? 0}</td>
+          <td><button class="sapBtn sapBtn-Ghost sapBtn-sm" onclick="showSection('runs')">Open</button></td>
+        </tr>`).join('');
+    } else {
+      tb.innerHTML = `<tr><td colspan="9" class="sapTable-empty">No reconciliation runs yet. Start a new run.</td></tr>`;
+    }
+  } catch {
+    ['kpiRuns','kpiScore','kpiOpen','kpiCritical','kpiGL','kpiCO'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    document.getElementById('recentRunsTable').innerHTML =
+      `<tr><td colspan="9" class="sapTable-empty">No data available</td></tr>`;
+  }
+}
+
+// ── Status / Result Badges ────────────────────────────────────────────────────
+function statusBadge(s) {
+  const map = { COMPLETED:'Positive', RUNNING:'Information', FAILED:'Negative', PENDING:'None', DRAFT:'None' };
+  return `<span class="sapStatus sapStatus-${map[s]||'None'}">${s || 'PENDING'}</span>`;
+}
+function resultBadge(r) {
+  const map = { PASS:'Positive', FAIL:'Negative', WARNING:'Critical', PENDING:'None', MATCH:'Positive', MISMATCH:'Negative' };
+  return `<span class="sapStatus sapStatus-${map[r]||'None'}">${r || 'PENDING'}</span>`;
+}
+
+// ── Trigger Run ───────────────────────────────────────────────────────────────
+async function triggerRun() {
+  const companyCode  = document.getElementById('fCoCd').value.trim();
+  const fiscalYear   = document.getElementById('fYear').value.trim();
+  const fiscalPeriod = document.getElementById('fPeriod').value.trim();
+  const cutOffDate   = document.getElementById('fCutOff').value;
+  const runType      = document.getElementById('fRunType').value;
+  const description  = document.getElementById('fDesc').value.trim();
+  if (!companyCode || !fiscalYear || !fiscalPeriod || !cutOffDate)
+    return showMsg('Please fill in all mandatory fields (Company Code, Fiscal Year, Fiscal Period, Cut-Off Date).', 'error');
+
+  document.getElementById('runProgress').style.display = 'flex';
+  try {
+    const result = await apiPost('triggerReconciliation', { companyCode, fiscalYear, fiscalPeriod, cutOffDate, runType, description });
+    showMsg(`Run ${result.runNumber} started. Monitor in Run History.`, 'success');
+    pollRunStatus(result.runId);
+  } catch (e) {
+    showMsg(`Error: ${e.message}`, 'error');
+    document.getElementById('runProgress').style.display = 'none';
+  }
+}
+
+function pollRunStatus(runId) {
+  const iv = setInterval(async () => {
+    try {
+      const data = await apiGet(`Runs(${runId})`);
+      if (data.status === 'COMPLETED' || data.status === 'FAILED') {
+        clearInterval(iv);
+        document.getElementById('runProgress').style.display = 'none';
+        const t = data.status === 'COMPLETED' ? 'success' : 'error';
+        showMsg(`Run ${data.runNumber} ${data.status}. Result: ${data.overallResult}. Passed: ${data.passedChecks}, Failed: ${data.failedChecks}`, t);
+      }
+    } catch { clearInterval(iv); }
+  }, 3000);
+}
+
+async function quickGLValidate() {
+  const companyCode = document.getElementById('fCoCd').value.trim();
+  const fiscalYear  = document.getElementById('fYear').value.trim();
+  const fiscalPeriod= document.getElementById('fPeriod').value.trim();
+  if (!companyCode || !fiscalYear || !fiscalPeriod) return showMsg('Enter Company Code, Fiscal Year and Period.', 'error');
+  try {
+    const r = await apiPost('validateGLBalances', { companyCode, fiscalYear, fiscalPeriod });
+    const msg = `GL Validation: ${r.totalAccounts} accounts — Valid: ${r.validAccounts}, Invalid: ${r.invalidAccounts}. Trial Balance: ${r.trialBalanced ? 'Balanced' : 'IMBALANCED'}`;
+    showMsg(msg, r.invalidAccounts === 0 ? 'success' : 'warning');
+  } catch { showMsg('No data available', 'info'); }
+}
+
+async function quickCutOffValidate() {
+  const companyCode = document.getElementById('fCoCd').value.trim();
+  const cutOffDate  = document.getElementById('fCutOff').value;
+  if (!companyCode || !cutOffDate) return showMsg('Enter Company Code and Cut-Off Date.', 'error');
+  try {
+    const r = await apiPost('validateCutOffData', { companyCode, cutOffDate });
+    const msg = `Cut-Off: ${r.isClean ? 'CLEAN' : r.totalIssues + ' issues'}. Unposted Docs: ${r.unpostedDocuments}, Open GR/IR: ${r.openGRIR}`;
+    showMsg(msg, r.isClean ? 'success' : 'warning');
+  } catch { showMsg('No data available', 'info'); }
+}
+
+// ── Runs Table ────────────────────────────────────────────────────────────────
+async function loadRuns() {
+  try {
+    const data = await apiGet('Runs?$orderby=createdAt desc&$top=50');
+    const rows = data.value ?? [];
+    document.getElementById('runsCount').textContent = `${rows.length} item(s)`;
+    document.getElementById('runsTable').innerHTML = rows.length
+      ? rows.map(r => `
+        <tr>
+          <td class="bold">${r.runNumber}</td>
+          <td>${r.companyCode}</td>
+          <td>${r.fiscalYear}</td>
+          <td>${r.fiscalPeriod}</td>
+          <td>${r.cutOffDate}</td>
+          <td>${r.runType}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td>${resultBadge(r.overallResult)}</td>
+          <td class="numRight clr-success">${r.passedChecks ?? 0}</td>
+          <td class="numRight ${(r.failedChecks ?? 0) > 0 ? 'clr-error' : ''}">${r.failedChecks ?? 0}</td>
+          <td>${r.createdAt ? new Date(r.createdAt).toLocaleString() : '—'}</td>
+          <td><button class="sapBtn sapBtn-Ghost sapBtn-sm" onclick="exportRun('${r.ID}')">Export</button></td>
+        </tr>`).join('')
+      : `<tr><td colspan="12" class="sapTable-empty">No runs found</td></tr>`;
+  } catch {
+    document.getElementById('runsTable').innerHTML =
+      `<tr><td colspan="12" class="sapTable-empty">No data available</td></tr>`;
+  }
+}
+
+// ── GL Results ────────────────────────────────────────────────────────────────
+async function loadGLResults() {
+  const runId = document.getElementById('glRunSelect').value;
+  if (!runId) return showMsg('Select a run.', 'error');
+  try {
+    const data = await apiGet(`GLResults?$filter=run_ID eq ${runId}&$orderby=result,glAccount&$top=500`);
+    const rows = data.value ?? [];
+    document.getElementById('glCount').textContent = `${rows.length} account(s)`;
+    document.getElementById('glTable').innerHTML = rows.length
+      ? rows.map(r => {
+          const varAbs = Math.abs(r.variance ?? 0);
+          return `<tr>
+            <td class="bold">${r.glAccount}</td>
+            <td>${r.glAccountName ?? ''}</td>
+            <td>${r.accountType ?? ''}</td>
+            <td class="numRight">${fmt(r.openingBalance)}</td>
+            <td class="numRight">${fmt(r.totalDebits)}</td>
+            <td class="numRight">${fmt(r.totalCredits)}</td>
+            <td class="numRight bold">${fmt(r.closingBalance)}</td>
+            <td class="numRight">${r.expectedBalance != null ? fmt(r.expectedBalance) : '—'}</td>
+            <td class="numRight ${varAbs > 0.01 ? 'clr-var' : ''}">${r.variance != null ? fmt(r.variance) : '—'}</td>
+            <td>${r.debitCreditCheck ? '<span class="sapStatus sapStatus-Positive">OK</span>' : '<span class="sapStatus sapStatus-Negative">FAIL</span>'}</td>
+            <td>${resultBadge(r.result)}</td>
+          </tr>`;
+        }).join('')
+      : `<tr><td colspan="11" class="sapTable-empty">No data available</td></tr>`;
+  } catch {
+    document.getElementById('glTable').innerHTML =
+      `<tr><td colspan="11" class="sapTable-empty">No data available</td></tr>`;
+  }
+}
+
+// ── Cut-Off Results ───────────────────────────────────────────────────────────
+async function loadCutOffResults() {
+  const runId = document.getElementById('coRunSelect').value;
+  if (!runId) return showMsg('Select a run.', 'error');
+  try {
+    const data = await apiGet(`CutOffResults?$filter=run_ID eq ${runId}&$orderby=result,checkType&$top=500`);
+    const rows = data.value ?? [];
+    document.getElementById('coCount').textContent = `${rows.length} item(s)`;
+    document.getElementById('coTable').innerHTML = rows.length
+      ? rows.map(r => `
+        <tr>
+          <td>${r.checkType ?? ''}</td>
+          <td>${r.objectType ?? ''}</td>
+          <td class="bold">${r.objectKey ?? ''}</td>
+          <td>${r.postingDate ?? r.documentDate ?? ''}</td>
+          <td class="numRight">${r.amount != null ? fmt(r.amount) : '—'}</td>
+          <td>${r.currency ?? ''}</td>
+          <td>${r.status ?? ''}</td>
+          <td>${sevBadge(r.severity)}</td>
+          <td>${resultBadge(r.result)}</td>
+          <td style="max-width:220px;white-space:normal;font-size:12px;color:var(--sapContent_LabelColor)">${r.actionRequired ?? ''}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="10" class="sapTable-empty">No data available</td></tr>`;
+  } catch {
+    document.getElementById('coTable').innerHTML =
+      `<tr><td colspan="10" class="sapTable-empty">No data available</td></tr>`;
+  }
+}
+
+function sevBadge(s) {
+  const m = { CRITICAL:'Negative', HIGH:'Critical', MEDIUM:'None', LOW:'None' };
+  return s ? `<span class="sapStatus sapStatus-${m[s]||'None'}">${s}</span>` : '';
+}
+
+// ── Trial Balance ─────────────────────────────────────────────────────────────
+async function loadTrialBalance() {
+  const cc = document.getElementById('tbCoCd').value.trim();
+  const fy = document.getElementById('tbYear').value.trim();
+  const fp = document.getElementById('tbPeriod').value.trim();
+  if (!cc || !fy || !fp) return showMsg('Enter Company Code, Fiscal Year and Period.', 'error');
+  try {
+    const r = await apiPost('getTrialBalance', { companyCode: cc, fiscalYear: fy, fiscalPeriod: fp });
+    const card = document.getElementById('tbSummaryCard');
+    card.style.display = 'block';
+    document.getElementById('tbSummaryMsg').innerHTML =
+      r.isBalanced
+        ? `<div class="sapMsgStrip sapMsgStrip-Success" style="margin:0">Trial Balance is <strong>BALANCED</strong></div>`
+        : `<div class="sapMsgStrip sapMsgStrip-Error" style="margin:0">Trial Balance is <strong>IMBALANCED</strong> — variance requires investigation</div>`;
+    document.getElementById('tbDebits').textContent   = fmt(r.totalDebits) + ' ' + (r.currency || '');
+    document.getElementById('tbCredits').textContent  = fmt(r.totalCredits) + ' ' + (r.currency || '');
+    document.getElementById('tbVariance').textContent = fmt(r.variance);
+    document.getElementById('tbVariance').className   = `sapObjectAttr-value ${r.isBalanced ? 'clr-success' : 'clr-error'}`;
+    document.getElementById('tbStatus').innerHTML     = resultBadge(r.isBalanced ? 'PASS' : 'FAIL');
+
+    const rows = r.accounts ?? [];
+    document.getElementById('tbCount').textContent = `${rows.length} account(s)`;
+    document.getElementById('tbTable').innerHTML = rows.length
+      ? rows.map(a => `
+        <tr>
+          <td class="bold">${a.glAccount}</td>
+          <td>${a.glAccountName ?? ''}</td>
+          <td>${a.accountType ?? ''}</td>
+          <td class="numRight">${fmt(a.openingBalance)}</td>
+          <td class="numRight">${fmt(a.periodDebits)}</td>
+          <td class="numRight">${fmt(a.periodCredits)}</td>
+          <td class="numRight bold">${fmt(a.closingBalance)}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="7" class="sapTable-empty">No data available</td></tr>`;
+  } catch {
+    document.getElementById('tbSummaryCard').style.display = 'none';
+    document.getElementById('tbTable').innerHTML =
+      `<tr><td colspan="7" class="sapTable-empty">No data available</td></tr>`;
+  }
+}
+
+// ── Snapshot ──────────────────────────────────────────────────────────────────
+async function uploadSnapshot() {
+  const runId = document.getElementById('snapRunSelect').value;
+  const file  = document.getElementById('snapFile').files[0];
+  if (!runId || !file) return showMsg('Select a run and a CSV file.', 'error');
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const base64 = btoa(e.target.result);
+    try {
+      const r = await apiPost('uploadSnapshot', { runId, content: base64, fileName: file.name, fileType: 'csv' });
+      const div = document.getElementById('snapResult');
+      div.style.display = 'block';
+      div.innerHTML = `<div class="sapMsgStrip sapMsgStrip-${r.success ? 'Success' : 'Error'}">${r.message}</div>`;
+    } catch {
+      const div = document.getElementById('snapResult');
+      div.style.display = 'block';
+      div.innerHTML = `<div class="sapMsgStrip sapMsgStrip-Information">No data available</div>`;
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+async function compareSnapshot() {
+  const runId = document.getElementById('snapRunSelect').value;
+  if (!runId) return showMsg('Select a run.', 'error');
+  try {
+    const r = await apiPost('compareWithSnapshot', { runId });
+    showMsg(`Comparison: ${r.matched} matched, ${r.mismatched} mismatched. Variance: ${r.currency} ${fmt(r.totalVariance)}`,
+      r.mismatched === 0 ? 'success' : 'warning');
+  } catch { showMsg('No data available', 'info'); }
+}
+
+// ── Config ────────────────────────────────────────────────────────────────────
+async function saveConfig() {
+  const payload = {
+    configName: document.getElementById('cfgName').value || 'Default',
+    companyCode: document.getElementById('cfgCoCd').value,
+    varianceThresholdAmt: parseFloat(document.getElementById('cfgVarAmt').value),
+    varianceThresholdPct: parseFloat(document.getElementById('cfgVarPct').value),
+    checkGLBalances: document.getElementById('cfgGL').checked,
+    checkTrialBalance: document.getElementById('cfgTB').checked,
+    checkCutOffAR: document.getElementById('cfgAR').checked,
+    checkCutOffAP: document.getElementById('cfgAP').checked,
+    checkCutOffAssets: document.getElementById('cfgAsset').checked,
+    checkCutOffInventory: document.getElementById('cfgInv').checked,
+    checkUnpostedDocs: document.getElementById('cfgUnposted').checked,
+    checkParkedDocs: document.getElementById('cfgParked').checked,
+    isActive: true
+  };
+  try {
+    await fetch(`${BASE}/Configs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    showMsg('Configuration saved successfully.', 'success');
+  } catch { showMsg('No data available', 'info'); }
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+async function exportRun(runId) {
+  try {
+    const r = await apiPost(`Runs(${runId})/exportReport`, { format: 'json' });
+    const a = document.createElement('a');
+    a.href = r.downloadUrl; a.download = r.fileName; a.click();
+  } catch { showMsg('No data available', 'info'); }
+}
+function exportCSV(type) { showMsg(`Use Export button on a completed run in Run History.`, 'info'); }
+
+// ── Run Selects ───────────────────────────────────────────────────────────────
+async function populateRunSelects() {
+  try {
+    const data = await apiGet('Runs?$orderby=createdAt desc&$top=50&$select=ID,runNumber,companyCode,status');
+    const opts = (data.value ?? []).map(r =>
+      `<option value="${r.ID}">${r.runNumber} — ${r.companyCode} (${r.status})</option>`).join('');
+    ['glRunSelect','coRunSelect','snapRunSelect'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<option value="">— Select Run —</option>${opts}`;
+    });
+  } catch {}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmt(n) {
+  if (n == null) return '—';
+  return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+testSAPConnection();
+loadDashboard();
+</script>
+</body>
+</html>

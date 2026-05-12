@@ -1,0 +1,61 @@
+{
+  "xsappname": "btp-reconciliation-tool",
+  "tenant-mode": "dedicated",
+  "description": "SAP BTP Cut-Off Reconciliation Tool Security",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.ReconViewer",
+      "description": "View reconciliation runs and results"
+    },
+    {
+      "name": "$XSAPPNAME.ReconOperator",
+      "description": "Trigger reconciliation runs and upload snapshots"
+    },
+    {
+      "name": "$XSAPPNAME.ReconAdmin",
+      "description": "Manage configuration and reconcile GL accounts"
+    }
+  ],
+  "attributes": [],
+  "role-templates": [
+    {
+      "name": "ReconViewer",
+      "description": "Read-only access to reconciliation results",
+      "scope-references": ["$XSAPPNAME.ReconViewer"]
+    },
+    {
+      "name": "ReconOperator",
+      "description": "Run reconciliations and upload source snapshots",
+      "scope-references": [
+        "$XSAPPNAME.ReconViewer",
+        "$XSAPPNAME.ReconOperator"
+      ]
+    },
+    {
+      "name": "ReconAdmin",
+      "description": "Full access including configuration and sign-off",
+      "scope-references": [
+        "$XSAPPNAME.ReconViewer",
+        "$XSAPPNAME.ReconOperator",
+        "$XSAPPNAME.ReconAdmin"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "Reconciliation_Viewer",
+      "description": "View reconciliation reports",
+      "role-template-references": ["$XSAPPNAME.ReconViewer"]
+    },
+    {
+      "name": "Reconciliation_Operator",
+      "description": "Execute reconciliation runs",
+      "role-template-references": ["$XSAPPNAME.ReconOperator"]
+    },
+    {
+      "name": "Reconciliation_Administrator",
+      "description": "Full reconciliation administration",
+      "role-template-references": ["$XSAPPNAME.ReconAdmin"]
+    }
+  ]
+}
